@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Offline-first Student Mess & Tiffin Leave Tracker for hostel and PG students." />
+  <title>TiffinTrack — Mess &amp; Leave Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M18 24h28v18a10 10 0 0 1-10 10H28a10 10 0 0 1-10-10V24z' fill='%23ffffff'/%3E%3Cpath d='M22 18h20a2 2 0 0 1 2 2v2H20v-2a2 2 0 0 1 2-2z' fill='%2399f6e4'/%3E%3Cpath d='M27 12v4M37 12v4' stroke='%2399f6e4' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M3 10h18v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-6z" />
+            <path d="M6 6h12v4H6z" />
+            <path d="M9 3v3M15 3v3" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>TiffinTrack</h1>
+          <p id="header-subtitle" class="brand-subtitle">Offline Mess Leave Tracker</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Toggle dark or light theme"
+          title="Toggle theme">
+          <svg id="theme-icon-sun" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="theme-icon-moon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main id="main-content" class="main-content">
+      <!-- Onboarding / Empty State (shown when no active cycle exists) -->
+      <section id="view-onboarding" class="view hidden" aria-label="Get started">
+        <div class="card hero-card">
+          <span class="pill pill-accent">100% Offline &amp; Private</span>
+          <h2>Track Daily Tiffins Without Daily Check-ins</h2>
+          <p class="muted">
+            Auto-marks you <strong>Present</strong> every day by default. Tap only when you skip Afternoon or Night
+            tiffin, calculate leave extensions or deductions, and keep your mess history forever.
+          </p>
+          <div class="hero-actions">
+            <button type="button" id="btn-setup-first-mess" class="btn btn-primary btn-block">
+              Set Up My Mess Profile
+            </button>
+            <button type="button" id="btn-load-sample" class="btn btn-secondary btn-block">
+              Try with Sample Demo Data
+            </button>
+            <button type="button" id="btn-onboarding-import" class="btn btn-ghost btn-block">
+              Restore from JSON Backup
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: Dashboard (Today & Calendar) -->
+      <section id="view-dashboard" class="view hidden" aria-label="Dashboard">
+        <!-- Payment Due Alert -->
+        <div id="due-alert-banner" class="alert-banner hidden" role="status"></div>
+
+        <!-- Today's Tiffins Quick-Toggle Card -->
+        <div class="card" id="today-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Today's Tiffins</span>
+              <h2 id="today-date-title" class="card-title">Today</h2>
+            </div>
+            <span id="today-overall-badge" class="status-badge badge-present">Auto-Present</span>
+          </div>
+
+          <div id="today-outside-notice" class="notice-box hidden"></div>
+
+          <div class="slot-toggle-grid" id="today-slot-grid">
+            <button type="button" id="btn-today-afternoon" class="slot-btn" data-slot="afternoon">
+              <div class="slot-btn-top">
+                <span class="slot-label">Afternoon (Lunch)</span>
+                <span class="slot-pill" id="today-afternoon-pill">Present</span>
+              </div>
+              <span class="slot-hint">Tap to toggle leave</span>
+            </button>
+
+            <button type="button" id="btn-today-night" class="slot-btn" data-slot="night">
+              <div class="slot-btn-top">
+                <span class="slot-label">Night (Dinner)</span>
+                <span class="slot-pill" id="today-night-pill">Present</span>
+              </div>
+              <span class="slot-hint">Tap to toggle leave</span>
+            </button>
+          </div>
+
+          <div class="quick-row-actions">
+            <button type="button" id="btn-today-full-leave" class="btn-chip">Full-Day Leave</button>
+            <button type="button" id="btn-today-both-present" class="btn-chip">All Present</button>
+            <button type="button" id="btn-today-holiday" class="btn-chip">Mess Holiday</button>
+          </div>
+        </div>
+
+        <!-- Real-Time Counters -->
+        <div class="stats-grid" aria-label="Monthly counters">
+          <div class="stat-card">
+            <span class="stat-label">Present Tiffins</span>
+            <div class="stat-value" id="stat-present">0 / 0</div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="stat-present-bar" style="width: 0%"></div>
+            </div>
+            <span class="stat-sub" id="stat-present-sub">Auto-present active</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">Leaves Taken</span>
+            <div class="stat-value" id="stat-leaves">0</div>
+            <div class="stat-breakdown" id="stat-leaves-sub">0 Afternoon · 0 Night</div>
+            <span class="stat-sub" id="stat-holidays-sub">0 mess holidays</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">Remaining</span>
+            <div class="stat-value" id="stat-remaining">0 days</div>
+            <div class="stat-sub" id="stat-remaining-tiffins">0 tiffins left</div>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label" id="stat-billing-label">Cycle Benefit</span>
+            <div class="stat-value" id="stat-billing-value">+0 days</div>
+            <div class="stat-sub" id="stat-billing-sub">Due date info</div>
+          </div>
+        </div>
+
+        <!-- Smart Billing Insight & Share Report -->
+        <div class="card" id="billing-insight-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Smart Billing Summary</span>
+              <h3 id="billing-mess-name" class="card-subtitle">Current Mess</h3>
+            </div>
+            <span id="billing-payment-badge" class="status-badge">Pending</span>
+          </div>
+
+          <div id="billing-insight-details" class="insight-rows"></div>
+
+          <div class="card-actions">
+            <button type="button" id="btn-record-payment-dash" class="btn btn-primary btn-sm flex-1">
+              Record Payment
+            </button>
+            <button type="button" id="btn-share-report-dash" class="btn btn-secondary btn-sm flex-1">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+              Share Report
+            </button>
+            <button type="button" id="btn-transition-dash" class="btn btn-secondary btn-sm">
+              New Cycle
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Monthly Calendar -->
+        <div class="card" id="calendar-card">
+          <div class="calendar-header">
+            <button type="button" id="cal-prev-month" class="icon-btn-sm" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <div class="cal-title-wrap">
+              <h3 id="cal-month-label">Month Year</h3>
+              <span id="cal-cycle-range" class="cal-range-sub"></span>
+            </div>
+            <button type="button" id="cal-next-month" class="icon-btn-sm" aria-label="Next month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly attendance calendar"></div>
+
+          <div class="calendar-legend" aria-label="Status legend">
+            <span class="legend-item"><i class="dot dot-present"></i>Present</span>
+            <span class="legend-item"><i class="dot dot-partial"></i>1 Slot Leave</span>
+            <span class="legend-item"><i class="dot dot-full"></i>Full Leave</span>
+            <span class="legend-item"><i class="dot dot-holiday"></i>Mess Holiday</span>
+          </div>
+          <p class="calendar-tip">Tap any day in the active cycle to mark or edit Afternoon, Night, or Mess Holiday.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: Mess History & Billing -->
+      <section id="view-history" class="view hidden" aria-label="Mess History and Billing">
+        <div class="card" id="active-mess-profile-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Active Mess Provider</span>
+              <h2 id="profile-mess-name" class="card-title">Mess Name</h2>
+              <p id="profile-owner-name" class="muted-sm">Owner Name</p>
+            </div>
+            <button type="button" id="btn-edit-mess-profile" class="btn btn-secondary btn-sm">Edit</button>
+          </div>
+
+          <div class="quick-contact-row" id="profile-contact-row">
+            <a id="link-call-owner" href="#" class="btn btn-outline btn-sm flex-1">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+              Call Owner
+            </a>
+            <a id="link-wa-owner" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa btn-sm flex-1">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              WhatsApp
+            </a>
+          </div>
+
+          <div id="profile-details-list" class="detail-grid"></div>
+
+          <div class="payment-status-bar">
+            <span class="detail-label">Payment Status:</span>
+            <div class="segmented-control" role="group" aria-label="Payment status">
+              <button type="button" class="seg-btn" data-pay-status="Paid">Paid</button>
+              <button type="button" class="seg-btn" data-pay-status="Pending">Pending</button>
+              <button type="button" class="seg-btn" data-pay-status="Partial">Partial</button>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button type="button" id="btn-cycle-transition" class="btn btn-primary btn-block">
+              Month-End Transition / Switch Mess
+            </button>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="btn-share-report-hist" class="btn btn-secondary btn-block">
+              Share Monthly Report on WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <!-- Payment Records Card -->
+        <div class="card" id="payment-records-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Payment Record</span>
+              <h3 class="card-subtitle">Fee &amp; Paid Ledger</h3>
+            </div>
+            <button type="button" id="btn-record-payment-hist" class="btn btn-primary btn-sm">
+              + Record Payment
+            </button>
+          </div>
+
+          <div id="payment-ledger-summary" class="insight-rows"></div>
+          <div id="payment-records-list" class="payment-records-list"></div>
+        </div>
+
+        <!-- Read-only Historical Archive -->
+        <div class="section-header">
+          <div>
+            <h3>Historical Archive</h3>
+            <p class="muted-sm">Read-only past cycles &amp; mess providers</p>
+          </div>
+          <span id="history-count-pill" class="pill">0 cycles</span>
+        </div>
+
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <!-- TAB 3: Settings & Backup -->
+      <section id="view-settings" class="view hidden" aria-label="Settings and Backup">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Appearance</span>
+              <h2 class="card-title">Theme Preference</h2>
+            </div>
+          </div>
+          <div class="segmented-control" id="settings-theme-control" role="group" aria-label="Theme selection">
+            <button type="button" class="seg-btn" data-theme-choice="system">Auto</button>
+            <button type="button" class="seg-btn" data-theme-choice="light">Light</button>
+            <button type="button" class="seg-btn" data-theme-choice="dark">Dark</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Portability &amp; Offline Safety</span>
+              <h2 class="card-title">JSON Backup &amp; Restore</h2>
+            </div>
+          </div>
+          <p class="muted-sm">
+            All data is stored locally on your device. Export a JSON backup regularly so you never lose records when
+            switching phones or reinstalling the app.
+          </p>
+          <div class="stack-actions">
+            <button type="button" id="btn-export-json" class="btn btn-primary btn-block">
+              Export Data (JSON Backup)
+            </button>
+            <button type="button" id="btn-import-json" class="btn btn-secondary btn-block">
+              Import / Restore Backup (JSON)
+            </button>
+            <input type="file" id="import-file-input" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Demo &amp; Reset</span>
+              <h2 class="card-title">Data Management</h2>
+            </div>
+          </div>
+          <div class="stack-actions">
+            <button type="button" id="btn-settings-load-demo" class="btn btn-secondary btn-block">
+              Load Sample Demo Data
+            </button>
+            <button type="button" id="btn-settings-clear-all" class="btn btn-danger btn-block">
+              Erase All Local Data
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">About</span>
+          <p class="muted-sm">
+            <strong>TiffinTrack</strong> — Zero-login, offline-first Student Mess &amp; Tiffin Leave Tracker. Works
+            offline without internet or accounts.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (3 Tabs) -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-tab active" data-tab="dashboard" aria-current="page">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+        <span>Dashboard</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="history">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v5h5" />
+          <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" />
+          <path d="M12 7v5l4 2" />
+        </svg>
+        <span>History &amp; Billing</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="settings">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- DIALOG 1: Day Status Editor -->
+  <dialog id="day-editor-dialog" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" id="day-modal-eyebrow">Edit Day</span>
+          <h3 id="day-modal-title">Date</h3>
+        </div>
+        <button type="button" class="close-btn" data-close-dialog="day-editor-dialog"
+          aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="slot-toggle-grid">
+          <button type="button" id="modal-slot-afternoon" class="slot-btn">
+            <div class="slot-btn-top">
+              <span class="slot-label">Afternoon</span>
+              <span class="slot-pill" id="modal-afternoon-pill">Present</span>
+            </div>
+            <span class="slot-hint">Tap to switch</span>
+          </button>
+
+          <button type="button" id="modal-slot-night" class="slot-btn">
+            <div class="slot-btn-top">
+              <span class="slot-label">Night</span>
+              <span class="slot-pill" id="modal-night-pill">Present</span>
+            </div>
+            <span class="slot-hint">Tap to switch</span>
+          </button>
+        </div>
+
+        <label class="toggle-row" for="modal-holiday-checkbox">
+          <div>
+            <strong>Mess Closed / Holiday</strong>
+            <span class="muted-sm block">Mess was shut; won't count against you</span>
+          </div>
+          <input type="checkbox" id="modal-holiday-checkbox" class="switch-input" />
+        </label>
+
+        <div class="quick-row-actions">
+          <button type="button" id="modal-btn-both-present" class="btn-chip">All Present</button>
+          <button type="button" id="modal-btn-full-leave" class="btn-chip">Full-Day Leave</button>
+        </div>
+
+        <div class="form-field">
+          <label for="modal-day-note">Optional Note</label>
+          <input type="text" id="modal-day-note" maxlength="140" placeholder="e.g., Went home, festival holiday" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="day-editor-dialog">Cancel</button>
+        <button type="button" id="modal-save-day" class="btn btn-primary">Save Day</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DIALOG 2: Mess Profile / New Cycle / Switch Owner Form -->
+  <dialog id="mess-form-dialog" class="modal">
+    <form id="mess-profile-form" class="modal-card" novalidate>
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" id="mess-form-eyebrow">Mess Profile</span>
+          <h3 id="mess-form-title">Configure Mess</h3>
+        </div>
+        <button type="button" class="close-btn" data-close-dialog="mess-form-dialog" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body form-stack">
+        <div class="form-field">
+          <label for="input-mess-name">Mess / Tiffin Name *</label>
+          <input type="text" id="input-mess-name" required maxlength="80" placeholder="e.g., Annapurna Home Tiffin" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="input-owner-name">Owner Name *</label>
+            <input type="text" id="input-owner-name" required maxlength="80" placeholder="e.g., Ramesh Uncle" />
+          </div>
+          <div class="form-field">
+            <label for="input-owner-phone">Owner Mobile</label>
+            <input type="tel" id="input-owner-phone" maxlength="20" placeholder="10-digit number" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="input-monthly-fee">Monthly Fee (₹) *</label>
+            <input type="number" id="input-monthly-fee" required min="0" step="1" placeholder="3000" />
+          </div>
+          <div class="form-field">
+            <label for="input-plan-type">Tiffin Plan *</label>
+            <select id="input-plan-type">
+              <option value="both">Both Afternoon &amp; Night</option>
+              <option value="afternoon">Only Afternoon</option>
+              <option value="night">Only Night</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="input-start-date">Mess Start Date *</label>
+            <input type="date" id="input-start-date" required />
+          </div>
+          <div class="form-field">
+            <label for="input-payment-date">Next Payment Date *</label>
+            <input type="date" id="input-payment-date" required />
+          </div>
+        </div>
+        <div id="form-cycle-preview" class="cycle-preview-chip"></div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="input-payment-status">Payment Status</label>
+            <select id="input-payment-status">
+              <option value="Pending">Pending</option>
+              <option value="Paid">Paid</option>
+              <option value="Partial">Partial</option>
+            </select>
+          </div>
+          <div class="form-field" id="partial-amount-wrap">
+            <label for="input-partial-amount">Amount Paid (₹)</label>
+            <input type="number" id="input-partial-amount" min="0" step="1" placeholder="1500" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="input-leave-rule">Leave Adjustment Rule</label>
+          <select id="input-leave-rule">
+            <option value="extend">Extend Mess End Date (carry-forward days)</option>
+            <option value="deduct">Per-Tiffin Fee Deduction (₹ saved)</option>
+          </select>
+        </div>
+
+        <div class="form-field" id="tiffin-per-day-wrap">
+          <label for="input-tiffin-per-day">Leave Tiffins Needed for +1 Extra Day</label>
+          <input type="number" id="input-tiffin-per-day" min="1" max="4" step="1" value="2" />
+          <small class="muted-sm">Default: 2 leave tiffins = +1 extra day (e.g., 4 leaves = +2 days)</small>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="mess-form-dialog">Cancel</button>
+        <button type="submit" id="btn-save-mess-form" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG 3: Month-End Transition & Owner Switching -->
+  <dialog id="transition-dialog" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">New Billing Cycle</span>
+          <h3>Month-End Transition</h3>
+        </div>
+        <button type="button" class="close-btn" data-close-dialog="transition-dialog"
+          aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="muted-sm">
+          Your current cycle summary will be saved safely to the read-only <strong>Historical Archive</strong> before
+          starting the new cycle.
+        </p>
+        <div id="transition-summary-box" class="notice-box"></div>
+
+        <div class="choice-stack">
+          <button type="button" id="btn-choice-continue" class="choice-card">
+            <strong>Continue with Current Mess</strong>
+            <span>Rolls over <span id="choice-current-mess-name">current mess</span> owner details and starts a fresh
+              cycle with updated dates.</span>
+          </button>
+
+          <button type="button" id="btn-choice-switch" class="choice-card">
+            <strong>Switch to a New Mess Owner</strong>
+            <span>Archives this mess without losing past records and lets you enter a new mess owner's details.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DIALOG 4: WhatsApp Monthly Report Preview -->
+  <dialog id="report-dialog" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Monthly Billing Report</span>
+          <h3>Share with Mess Owner</h3>
+        </div>
+        <button type="button" class="close-btn" data-close-dialog="report-dialog" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <pre id="report-preview-text" class="report-preview"></pre>
+      </div>
+
+      <div class="modal-footer modal-footer-stack">
+        <a id="btn-send-wa-report" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa btn-block">
+          Send on WhatsApp
+        </a>
+        <button type="button" id="btn-copy-report" class="btn btn-secondary btn-block">
+          Copy Report Text
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DIALOG 5: Record Payment -->
+  <dialog id="payment-record-dialog" class="modal">
+    <form id="payment-record-form" class="modal-card" novalidate>
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Payment Record</span>
+          <h3>Record Mess Payment</h3>
+        </div>
+        <button type="button" class="close-btn" data-close-dialog="payment-record-dialog"
+          aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body form-stack">
+        <div class="insight-rows">
+          <div class="insight-row">
+            <span>Fixed Amount (Monthly Fee)</span>
+            <strong id="pay-modal-fixed">₹0</strong>
+          </div>
+          <div class="insight-row" id="pay-modal-leave-info-row">
+            <span id="pay-modal-leave-label">Leave Adjustment</span>
+            <strong id="pay-modal-leave-calc">₹0</strong>
+          </div>
+          <div class="insight-row">
+            <span>Amount After Minus Leave</span>
+            <strong id="pay-modal-after-leave">₹0</strong>
+          </div>
+          <div class="insight-row">
+            <span>Already Paid / Remaining</span>
+            <strong id="pay-modal-remaining">₹0</strong>
+          </div>
+        </div>
+
+        <label class="toggle-row" for="pay-apply-leave-checkbox" id="pay-apply-leave-wrap">
+          <div>
+            <strong>Minus Leave Amount</strong>
+            <span class="muted-sm block" id="pay-apply-leave-hint">Deduct leave tiffins from fixed amount</span>
+          </div>
+          <input type="checkbox" id="pay-apply-leave-checkbox" class="switch-input" />
+        </label>
+
+        <div class="form-field hidden" id="pay-leave-amount-wrap">
+          <label for="input-pay-leave-deduction">Leave Deduction Amount (₹)</label>
+          <input type="number" id="input-pay-leave-deduction" min="0" step="1" value="0" />
+        </div>
+
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="input-pay-paid-amount">Paid Amount (₹) *</label>
+            <button type="button" id="btn-pay-fill-balance" class="btn-link-sm">Fill Payable</button>
+          </div>
+          <input type="number" id="input-pay-paid-amount" required min="0" step="1" placeholder="Enter amount paid" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="input-pay-date">Payment Date *</label>
+            <input type="date" id="input-pay-date" required />
+          </div>
+          <div class="form-field">
+            <label for="input-pay-mode">Payment Mode</label>
+            <select id="input-pay-mode">
+              <option value="UPI">UPI / GPay / PhonePe</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank">Bank Transfer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="input-pay-note">Note (Optional)</label>
+          <input type="text" id="input-pay-note" maxlength="100" placeholder="e.g., Paid via GPay after 4 leaves" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="payment-record-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Payment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script defer src="js/store.js"></script>
+  <script defer src="js/logic.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+
+</html>
